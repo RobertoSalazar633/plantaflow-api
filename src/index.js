@@ -28,4 +28,8 @@ app.use('/api/camaras', require('./camaras'));
 app.use('/api/despachos', require('./despachos'));
 
 const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => console.log(`PlantaFlow API escuchando en http://localhost:${PORT}`));
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`PlantaFlow API escuchando en http://localhost:${PORT}`));
+}
+
+module.exports = app;
