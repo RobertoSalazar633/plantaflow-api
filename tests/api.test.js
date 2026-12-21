@@ -27,3 +27,6 @@ describe('PlantaFlow API - Tests de Integración Base', () => {
     expect(res.body.paths['/api/recepciones']).toBeDefined();
   });
 });
+
+const _pool = require('../src/db');
+afterAll(async () => { if (typeof _pool.end === "function") await _pool.end(); });
