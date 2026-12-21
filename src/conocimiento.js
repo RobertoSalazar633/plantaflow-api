@@ -139,12 +139,13 @@ router.post('/preguntar', async (req, res) => {
     const { rows } = await pool.query(sql, params);
     const datosVivos = await obtenerContextoOperativo(pregunta);
     const contextoTotal = [...datosVivos, ...rows];
-    const { respuesta, modelo } = await generateRagAnswer(pregunta, contextoTotal);
+    const { respuesta, modelo, usage } = await generateRagAnswer(pregunta, contextoTotal);
 
     return res.json({
       pregunta,
       respuesta,
       modelo,
+      usage,
       fuentes: contextoTotal.map(r => ({
         id: r.id,
         titulo: r.titulo,

@@ -31,6 +31,7 @@ async function main() {
     let status = 0;
     let respuesta = '';
     let modelo = '';
+    let usage = null;
     let motivo = '';
 
     try {
@@ -43,6 +44,7 @@ async function main() {
       const data = await res.json();
       respuesta = (data.respuesta || data.error || '').toString();
       modelo = data.modelo || 'N/A';
+      usage = data.usage || null;
 
       const lower = respuesta.toLowerCase();
       const cumplePositivo = caso.debe_contener_alguno.some((kw) =>
@@ -65,10 +67,9 @@ async function main() {
     const latenciaMs = Date.now() - inicio;
     latencias.push(latenciaMs);
 
-    // Estimación conservadora de costo por tokens (input contexto ~1500 tok, output ~250 tok)
-    const tokensEstIn = Math.ceil(caso.pregunta.length / 4) + 1500;
-    const tokensEstOut = Math.ceil(respuesta.length / 4);
-    const costoCaso = (tokensEstIn * 0.00000015) + (tokensEstOut * 0.0000006);
+    const inTok = usage ? usage.prompt_tokens : (Math.ceil(caso.pregunta.length / 4) + 1500);
+    const outTok = usage ? (usage.output_tokens + usage.thinking_tokens) : Math.ceil(respuesta.length / 4);
+    const costoCaso = (inTok * 0.00000015) + (outTok * 0.0000006);
     costoTotalUSD += costoCaso;
 
     if (ok) aprobados++;
@@ -84,6 +85,7 @@ async function main() {
       status,
       latenciaMs,
       modelo,
+      usage,
       motivo,
       preview: respuesta.slice(0, 140).replace(/\n/g, ' '),
     });
