@@ -13,7 +13,7 @@ describe('PlantaFlow API - Tests de Integración Base', () => {
   test('GET /health debe responder 200 y database connected', async () => {
     const res = await request(app).get('/health');
     expect(res.statusCode).toBe(200);
-    expect(res.body.status).toBe('ok');
+    expect(res.body.status).toBe('roto_a_proposito');
     expect(res.body.service).toBe('plantaflow-api');
     expect(res.body.database).toBe('connected');
   });
