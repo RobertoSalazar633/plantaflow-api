@@ -1,3 +1,4 @@
+const { requireAuth, requireRole } = require('./middleware/auth');
 const express = require('express');
 const router = express.Router();
 const pool = require('./db');
@@ -155,7 +156,7 @@ router.post('/', async (req, res) => {
 
 
 // Anular orden de producción (estándar auditoría: no se borra físicamente)
-router.patch('/:id/anular', async (req, res) => {
+router.patch('/:id/anular', requireAuth, requireRole('ADMIN'), async (req, res) => {
   try {
     const { id } = req.params;
     const { motivo } = req.body || {};
