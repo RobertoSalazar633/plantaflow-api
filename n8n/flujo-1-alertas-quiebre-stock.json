@@ -1,0 +1,73 @@
+{
+  "name": "PlantaFlow - Flujo #1 Alertas de Quiebre de Stock",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 8 * * *" }]
+        }
+      },
+      "id": "trigger-diario",
+      "name": "Todos los días 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://plantaflow-api-912494330006.southamerica-west1.run.app/api/alertas/quiebre-stock?umbral_kg=500",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-webhook-secret", "value": "plantaflow-n8n-dev-secret" }
+          ]
+        }
+      },
+      "id": "consultar-plantaflow",
+      "name": "Consultar Quiebre de Stock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            { "value1": "={{ $json.hay_alerta }}", "value2": true }
+          ]
+        }
+      },
+      "id": "filtrar-alerta",
+      "name": "¿Hay Quiebre de Stock?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "mensaje_listo", "value": "={{ $json.mensaje_alerta }}" }
+          ]
+        }
+      },
+      "id": "preparar-notificacion",
+      "name": "Preparar Notificación (Conectar Gmail/WhatsApp)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [980, 220]
+    }
+  ],
+  "connections": {
+    "Todos los días 08:00": {
+      "main": [[{ "node": "Consultar Quiebre de Stock", "type": "main", "index": 0 }]]
+    },
+    "Consultar Quiebre de Stock": {
+      "main": [[{ "node": "¿Hay Quiebre de Stock?", "type": "main", "index": 0 }]]
+    },
+    "¿Hay Quiebre de Stock?": {
+      "main": [[{ "node": "Preparar Notificación (Conectar Gmail/WhatsApp)", "type": "main", "index": 0 }]]
+    }
+  }
+}
