@@ -37,6 +37,32 @@ async function obtenerContextoOperativo(pregunta) {
     }
   }
 
+
+  if (pideProduccion) {
+    try {
+      const resPautas = await pool.query(`
+        SELECT *
+        FROM pautas_programadas
+        ORDER BY fecha_produccion DESC, id DESC
+        LIMIT 20
+      `);
+      const resumenPautas = resPautas.rows.length
+        ? resPautas.rows.map((r) => JSON.stringify(r)).join('\n')
+        : 'No existen registros en pautas_programadas.';
+
+      fragmentosVivos.push({
+        id: -4,
+        titulo: 'Datos en Vivo: Pautas Programadas',
+        categoria: 'PAUTAS',
+        fuente: `PostgreSQL en vivo (Hoy: ${hoyChile} | Ayer: ${ayerChile})`,
+        score_hibrido: '1.0000',
+        contenido: `Fecha actual en planta (Chile): ${hoyChile}. Últimas ${resPautas.rows.length} pautas programadas:\n${resumenPautas}`,
+      });
+    } catch (err) {
+      console.error('Error consultando pautas_programadas para IA:', err.message);
+    }
+  }
+
   if (pideDespacho) {
     try {
       const res = await pool.query(`
