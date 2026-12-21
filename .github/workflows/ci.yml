@@ -1,4 +1,4 @@
-name: PlantaFlow CI - Tests Automáticos
+name: PlantaFlow CI/CD
 
 on:
   push:
@@ -9,7 +9,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
@@ -25,3 +24,28 @@ jobs:
 
       - name: Ejecutar tests automatizados
         run: npm test
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Autenticar en Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configurar gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Desplegar en Cloud Run
+        run: |
+          gcloud run deploy plantaflow-api \
+            --source . \
+            --region southamerica-west1 \
+            --project planificacion-514618 \
+            --allow-unauthenticated \
+            --quiet
