@@ -37,6 +37,10 @@ describe('Motor RAG (Chunking, Seguridad y Validaciones)', () => {
     const res = await request(app).post('/api/conocimiento/buscar').send({});
     expect(res.statusCode).toBe(400);
   });
+  test('POST /api/conocimiento/preguntar sin pregunta responde 400', async () => {
+    const res = await request(app).post('/api/conocimiento/preguntar').send({});
+    expect(res.statusCode).toBe(400);
+  });
 });
 
 const _pool = require('../src/db');

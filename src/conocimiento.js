@@ -3,6 +3,7 @@ const pool = require('./db');
 const { requireAuth, requireRole } = require('./middleware/auth');
 const { chunkText } = require('./rag/chunker');
 const { embedText, toPgVector } = require('./rag/embeddings');
+const { generateRagAnswer } = require('./rag/generator');
 
 const router = express.Router();
 
@@ -100,6 +101,57 @@ router.post('/buscar', async (req, res) => {
     return res.json({ consulta, total: rows.length, resultados: rows });
   } catch (err) {
     return res.status(500).json({ error: 'Error en búsqueda semántica', detalle: err.message });
+  }
+});
+
+
+// POST /api/conocimiento/preguntar - RAG Completo (Búsqueda Híbrida + Respuesta Generativa con citas)
+router.post('/preguntar', async (req, res) => {
+  try {
+    const { pregunta, categoria, limite = 4 } = req.body || {};
+    if (!pregunta || typeof pregunta !== 'string' || !pregunta.trim()) {
+      return res.status(400).json({ error: 'El campo pregunta es obligatorio' });
+    }
+
+    const topK = Math.min(Math.max(parseInt(limite, 10) || 4, 1), 10);
+    const queryVector = await embedText(pregunta, 'RETRIEVAL_QUERY');
+    const pgVec = toPgVector(queryVector);
+
+    const params = [pgVec, pregunta, topK];
+    let filtroCat = '';
+    if (categoria) {
+      params.push(categoria.toUpperCase());
+      filtroCat = 'WHERE categoria = $4';
+    }
+
+    const sql = `
+      SELECT
+        id, titulo, categoria, fuente, chunk_index, contenido,
+        ROUND((1 - (embedding <=> $1::vector))::numeric, 4) AS similitud_vectorial,
+        ROUND(((1 - (embedding <=> $1::vector)) * 0.8 + LEAST(ts_rank(tsv, plainto_tsquery('spanish', $2)), 1.0) * 0.2)::numeric, 4) AS score_hibrido
+      FROM documentos_conocimiento
+      ${filtroCat}
+      ORDER BY score_hibrido DESC
+      LIMIT $3
+    `;
+
+    const { rows } = await pool.query(sql, params);
+    const { respuesta, modelo } = await generateRagAnswer(pregunta, rows);
+
+    return res.json({
+      pregunta,
+      respuesta,
+      modelo,
+      fuentes: rows.map(r => ({
+        id: r.id,
+        titulo: r.titulo,
+        categoria: r.categoria,
+        fuente: r.fuente,
+        score_hibrido: r.score_hibrido,
+      })),
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Error al generar respuesta RAG', detalle: err.message });
   }
 });
 

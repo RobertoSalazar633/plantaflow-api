@@ -69,6 +69,15 @@ swaggerSpec.paths['/api/conocimiento/buscar'] = {
     responses: { 200: { description: 'Fragmentos más relevantes con score híbrido' } }
   }
 };
+
+swaggerSpec.paths['/api/conocimiento/preguntar'] = {
+  post: {
+    tags: ['Conocimiento IA (RAG)'],
+    summary: 'Asistente IA: responde preguntas técnicas usando búsqueda híbrida + Gemini 4 Neon con citas',
+    requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { pregunta: { type: 'string' }, categoria: { type: 'string' }, limite: { type: 'integer' } } } } } },
+    responses: { 200: { description: 'Respuesta generada con fuentes citadas' }, 400: { description: 'Pregunta faltante' } }
+  }
+};
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.get('/docs.json', (req, res) => res.json(swaggerSpec));
 
