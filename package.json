@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "jest --runInBand --forceExit"
+    "test": "jest --runInBand --forceExit",
+    "eval": "node evals/run-evals.js"
   },
   "keywords": [],
   "type": "commonjs",
