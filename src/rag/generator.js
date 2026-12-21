@@ -51,7 +51,14 @@ ${pregunta}`;
     throw new Error('Gemini no devolvió texto en la respuesta');
   }
 
-  return { respuesta: texto, modelo: CHAT_MODEL };
+  const u = data.usageMetadata || {};
+  const usage = {
+    prompt_tokens: u.promptTokenCount || 0,
+    output_tokens: u.candidatesTokenCount || 0,
+    thinking_tokens: u.thoughtsTokenCount || 0,
+    total_tokens: u.totalTokenCount || 0,
+  };
+  return { respuesta: texto, modelo: CHAT_MODEL, usage };
 }
 
 module.exports = { generateRagAnswer, CHAT_MODEL };
