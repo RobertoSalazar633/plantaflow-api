@@ -48,3 +48,6 @@ describe('Seguridad JWT, Roles y Errores Globales', () => {
     expect(res.body.error).toBe('Ruta no encontrada');
   });
 });
+
+const _pool = require('../src/db');
+afterAll(async () => { await _pool.end(); });

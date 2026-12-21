@@ -44,6 +44,31 @@ swaggerSpec.paths['/api/auth/me'] = {
 if (swaggerSpec.paths['/api/produccion/{id}/anular']?.patch) {
   swaggerSpec.paths['/api/produccion/{id}/anular'].patch.security = [{ bearerAuth: [] }];
 }
+
+swaggerSpec.paths['/api/conocimiento'] = {
+  get: {
+    tags: ['Conocimiento IA (RAG)'],
+    summary: 'Lista documentos técnicos y recetas vectorizadas',
+    responses: { 200: { description: 'Lista de documentos' } }
+  }
+};
+swaggerSpec.paths['/api/conocimiento/ingestar'] = {
+  post: {
+    tags: ['Conocimiento IA (RAG)'],
+    summary: 'Ingesta y vectoriza una ficha técnica, receta o procedimiento (solo ADMIN)',
+    security: [{ bearerAuth: [] }],
+    requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { titulo: { type: 'string' }, categoria: { type: 'string' }, fuente: { type: 'string' }, contenido: { type: 'string' } } } } } },
+    responses: { 201: { description: 'Documento vectorizado' }, 401: { description: 'No autenticado' }, 403: { description: 'Requiere rol ADMIN' } }
+  }
+};
+swaggerSpec.paths['/api/conocimiento/buscar'] = {
+  post: {
+    tags: ['Conocimiento IA (RAG)'],
+    summary: 'Búsqueda semántica híbrida sobre fichas técnicas y recetas',
+    requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { consulta: { type: 'string' }, categoria: { type: 'string' }, limite: { type: 'integer' } } } } } },
+    responses: { 200: { description: 'Fragmentos más relevantes con score híbrido' } }
+  }
+};
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.get('/docs.json', (req, res) => res.json(swaggerSpec));
 
@@ -63,6 +88,7 @@ app.use('/api/produccion', require('./produccion'));
 app.use('/api/trazabilidad', require('./trazabilidad'));
 app.use('/api/camaras', require('./camaras'));
 app.use('/api/despachos', require('./despachos'));
+app.use('/api/conocimiento', require('./conocimiento'));
 
 app.use(notFoundHandler);
 app.use(errorHandler);
