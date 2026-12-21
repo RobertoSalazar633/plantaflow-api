@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
+const { CHAT_MODEL } = require('./rag/generator');
 
 const WEBHOOK_SECRET = process.env.N8N_WEBHOOK_SECRET || 'plantaflow-n8n-dev-secret';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const MODELOS_FALLBACK = [
-  process.env.GEMINI_PRIMARY_MODEL || 'gemini-2.5-flash',
-  process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.0-flash',
+  process.env.GEMINI_PRIMARY_MODEL || CHAT_MODEL,
+  process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash',
 ];
 
 function validarWebhookSecret(req, res, next) {
