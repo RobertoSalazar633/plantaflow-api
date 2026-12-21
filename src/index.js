@@ -95,6 +95,7 @@ app.use('/api/recepciones', require('./recepciones'));
 app.use('/api/pautas', require('./pautas'));
 app.use('/api/produccion', require('./produccion'));
 app.use('/api/trazabilidad', require('./trazabilidad'));
+app.use('/api/documentos', require('./documentos'));
 app.use('/api/alertas', require('./alertas'));
 app.use('/api/camaras', require('./camaras'));
 app.use('/api/despachos', require('./despachos'));
