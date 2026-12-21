@@ -12,66 +12,81 @@ function validarWebhookSecret(req, res, next) {
   next();
 }
 
-// GET /api/alertas/quiebre-stock?umbral_kg=500
+// GET /api/alertas/quiebre-stock?umbral_pallets=2&umbral_dias=15
 router.get('/quiebre-stock', validarWebhookSecret, async (req, res) => {
   try {
-    const umbralKg = Number(req.query.umbral_kg) || 500;
-    const { rows } = await pool.query('SELECT * FROM v_inventario_camaras');
+    const umbralPallets = Number(req.query.umbral_pallets) || 2;
+    const umbralDias = Number(req.query.umbral_dias) || 15;
 
-    const porProducto = new Map();
+    const { rows } = await pool.query('SELECT * FROM v_inventario_camaras');
+    const porCamara = new Map();
+    const lotesAntiguos = [];
 
     for (const r of rows) {
-      const estado = String(r.estado || '').toUpperCase();
+      const estado = String(r.estado_operativo || '').toUpperCase();
       if (estado === 'DESPACHADO' || estado === 'ANULADO') continue;
 
-      const producto =
-        r.producto || r.descripcion || r.nombre_producto || r.codigo_producto || r.codigo || 'SIN_NOMBRE';
-      const kilos = Number(
-        r.kilos_disponibles ?? r.kilos_netos ?? r.peso_neto ?? r.kilos ?? r.saldo_kg ?? r.cantidad ?? 0
-      );
-      const camara = r.camara || r.nombre_camara || 'N/A';
+      const camara = r.camara || 'SIN_CAMARA';
+      const nombreCamara = r.nombre_camara || camara;
+      const dias = Number(r.alerta_dias ?? 0);
 
-      if (!porProducto.has(producto)) {
-        porProducto.set(producto, { producto, total_kg: 0, pallets: 0, camaras: new Set() });
+      if (!porCamara.has(camara)) {
+        porCamara.set(camara, { camara, nombre_camara: nombreCamara, pallets: 0 });
       }
-      const acc = porProducto.get(producto);
-      acc.total_kg += Number.isFinite(kilos) ? kilos : 0;
-      acc.pallets += 1;
-      acc.camaras.add(camara);
+      porCamara.get(camara).pallets += 1;
+
+      if (dias >= umbralDias) {
+        lotesAntiguos.push({
+          folio_prodea: r.folio_prodea,
+          nro_pallet: r.nro_pallet,
+          camara,
+          posicion_rack: r.posicion_rack,
+          alerta_dias: dias,
+        });
+      }
     }
 
-    const criticos = Array.from(porProducto.values())
-      .map((item) => ({
-        producto: item.producto,
-        total_kg: Number(item.total_kg.toFixed(2)),
-        pallets: item.pallets,
-        camaras: Array.from(item.camaras),
-      }))
-      .filter((item) => item.total_kg < umbralKg)
-      .sort((a, b) => a.total_kg - b.total_kg);
+    const camarasCriticas = Array.from(porCamara.values())
+      .filter((c) => c.pallets < umbralPallets)
+      .sort((a, b) => a.pallets - b.pallets);
 
-    const hayAlerta = criticos.length > 0;
-    const detalleLineas = criticos
-      .slice(0, 15)
-      .map((c) => `• ${c.producto}: ${c.total_kg} kg (${c.pallets} pallets | ${c.camaras.join(', ')})`)
-      .join('\n');
+    lotesAntiguos.sort((a, b) => b.alerta_dias - a.alerta_dias);
+
+    const hayAlerta = camarasCriticas.length > 0 || lotesAntiguos.length > 0;
+    const bloques = [];
+
+    if (camarasCriticas.length > 0) {
+      const lineas = camarasCriticas
+        .map((c) => `• ${c.camara} (${c.nombre_camara}): ${c.pallets} pallet(s)`)
+        .join('\n');
+      bloques.push(`📉 Cámaras bajo stock (< ${umbralPallets} pallets):\n${lineas}`);
+    }
+
+    if (lotesAntiguos.length > 0) {
+      const lineas = lotesAntiguos
+        .slice(0, 10)
+        .map((l) => `• Folio ${l.folio_prodea} / Pallet ${l.nro_pallet} (${l.camara} ${l.posicion_rack}): ${l.alerta_dias} días`)
+        .join('\n');
+      bloques.push(`⏱️ Lotes con alta antigüedad (>= ${umbralDias} días):\n${lineas}`);
+    }
 
     const mensajeAlerta = hayAlerta
-      ? `⚠️ ALERTA QUIEBRE DE STOCK - PlantaFlow\nUmbral configurado: < ${umbralKg} kg\nProductos críticos: ${criticos.length}\n\n${detalleLineas}`
-      : `✅ Stock saludable en PlantaFlow (ningún producto bajo ${umbralKg} kg).`;
+      ? `⚠️ ALERTAS OPERATIVAS - PlantaFlow\n\n${bloques.join('\n\n')}`
+      : `✅ Cámaras saludables en PlantaFlow (sin quiebres ni lotes >= ${umbralDias} días).`;
 
     res.json({
       hay_alerta: hayAlerta,
-      umbral_kg: umbralKg,
-      total_productos_evaluados: porProducto.size,
-      total_productos_criticos: criticos.length,
-      criticos,
+      umbral_pallets: umbralPallets,
+      umbral_dias: umbralDias,
+      total_camaras_evaluadas: porCamara.size,
+      camaras_criticas: camarasCriticas,
+      lotes_antiguos: lotesAntiguos,
       mensaje_alerta: mensajeAlerta,
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
     console.error('Error en GET /api/alertas/quiebre-stock:', err);
-    res.status(500).json({ error: 'Error evaluando quiebre de stock' });
+    res.status(500).json({ error: 'Error evaluando alertas operativas' });
   }
 });
 
