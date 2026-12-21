@@ -4,6 +4,7 @@ const { requireAuth, requireRole } = require('./middleware/auth');
 const { chunkText } = require('./rag/chunker');
 const { embedText, toPgVector } = require('./rag/embeddings');
 const { generateRagAnswer } = require('./rag/generator');
+const { obtenerContextoOperativo } = require('./rag/tools');
 
 const router = express.Router();
 
@@ -136,7 +137,9 @@ router.post('/preguntar', async (req, res) => {
     `;
 
     const { rows } = await pool.query(sql, params);
-    const { respuesta, modelo } = await generateRagAnswer(pregunta, rows);
+    const datosVivos = await obtenerContextoOperativo(pregunta);
+    const contextoTotal = [...datosVivos, ...rows];
+    const { respuesta, modelo } = await generateRagAnswer(pregunta, contextoTotal);
 
     return res.json({
       pregunta,
