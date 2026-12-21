@@ -36,7 +36,7 @@ ${pregunta}`;
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
-        maxOutputTokens: 1024,
+        maxOutputTokens: 4096,
       },
     }),
   });

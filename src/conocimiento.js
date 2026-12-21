@@ -145,7 +145,7 @@ router.post('/preguntar', async (req, res) => {
       pregunta,
       respuesta,
       modelo,
-      fuentes: rows.map(r => ({
+      fuentes: contextoTotal.map(r => ({
         id: r.id,
         titulo: r.titulo,
         categoria: r.categoria,
