@@ -4,9 +4,9 @@ async function obtenerContextoOperativo(pregunta) {
   const q = (pregunta || '').toLowerCase();
   const fragmentosVivos = [];
 
-  const pideProduccion = /producci[oó]n|producido|orden|lote|marinado|ayer|hoy|semana|resumen/.test(q);
-  const pideDespacho = /despacho|despachado|envi[oó]|cliente|gu[ií]a|ayer|hoy|semana|resumen/.test(q);
-  const pideInventario = /inventario|stock|c[aá]mara|kilo|pallet|disponible|bodega|fr[ií]o/.test(q);
+  const pideProduccion = /producc|produc|program|pauta|planific|orden|lote|marinado|ayer|hoy|semana|mes|diciembre|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|\b\d{1,2}\b|resumen/.test(q);
+  const pideDespacho = /despach|env[ií]|entreg|cliente|gu[ií]a|venta|ayer|hoy|semana|mes|resumen/.test(q);
+  const pideInventario = /inventario|stock|c[aá]mara|kilo|pallet|disponible|bodega|fr[ií]o|saldo|hay/.test(q);
 
   const hoyChile = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
   const ayerDate = new Date(Date.now() - 86400000);
