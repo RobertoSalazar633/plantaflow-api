@@ -1,0 +1,100 @@
+{
+  "name": "PlantaFlow - Flujo #2 Procesamiento de OC con Resiliencia",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "plantaflow-oc-entrante",
+        "responseMode": "lastNode"
+      },
+      "id": "webhook-oc",
+      "name": "Recibir OC (Webhook / Correo)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://plantaflow-api-912494330006.southamerica-west1.run.app/api/documentos/procesar-oc",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-webhook-secret", "value": "plantaflow-n8n-dev-secret" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { texto_documento: $json.body.texto_documento, origen: 'n8n-flujo-2' } }}"
+      },
+      "id": "procesar-oc-ia",
+      "name": "Extraer OC con IA (Reintentos + Fallback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "continueOnFail": true,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            { "value1": "={{ $json.ok }}", "value2": true }
+          ]
+        }
+      },
+      "id": "validar-exito",
+      "name": "¿Extracción Exitosa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [780, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "estado", "value": "OC_LISTA_PARA_PRODUCCION" },
+            { "name": "numero_oc", "value": "={{ $json.oc_extraida.numero_oc }}" }
+          ]
+        }
+      },
+      "id": "ruta-ok",
+      "name": "Registrar OC en PlantaFlow",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1040, 200]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "estado", "value": "FALLO_ENVIAR_A_REVISION_HUMANA" },
+            { "name": "error", "value": "={{ $json.error || 'Error desconocido' }}" }
+          ]
+        }
+      },
+      "id": "ruta-error",
+      "name": "Alerta de Fallo (Dead-Letter)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1040, 400]
+    }
+  ],
+  "connections": {
+    "Recibir OC (Webhook / Correo)": {
+      "main": [[{ "node": "Extraer OC con IA (Reintentos + Fallback)", "type": "main", "index": 0 }]]
+    },
+    "Extraer OC con IA (Reintentos + Fallback)": {
+      "main": [[{ "node": "¿Extracción Exitosa?", "type": "main", "index": 0 }]]
+    },
+    "¿Extracción Exitosa?": {
+      "main": [
+        [{ "node": "Registrar OC en PlantaFlow", "type": "main", "index": 0 }],
+        [{ "node": "Alerta de Fallo (Dead-Letter)", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}
